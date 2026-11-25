@@ -42,7 +42,12 @@ impl MyEguiApp {
                     let users = state.steam_users.as_ref();
                     if let Some(users) = users {
                         if let Some(value) =
-                            render_user_select(state.steam_user.as_ref(), users, ui)
+                            render_user_select(
+                                state.steam_user.as_ref(),
+                                users,
+                                self.settings.steam.image_user_id.as_deref(),
+                                ui,
+                            )
                         {
                             return Some(UserAction::UserSelected(value.clone()));
                         }
@@ -322,6 +327,11 @@ impl MyEguiApp {
         let state = &mut self.image_selected_state;
         let shortcuts = load_image_grids(&user);
         state.user_shortcuts = Some(shortcuts);
+        let remembered = self.settings.steam.image_user_id.as_deref() == Some(user.user_id.as_str());
+        if !remembered {
+            self.settings.steam.image_user_id = Some(user.user_id.clone());
+            self.save_settings_to_disk();
+        }
         self.image_selected_state.steam_user = Some(user);
     }
 

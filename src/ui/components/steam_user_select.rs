@@ -3,6 +3,7 @@ use crate::steam::SteamUsersInfo;
 pub fn render_user_select<'a>(
     steam_user: Option<&'a SteamUsersInfo>,
     steam_users: &'a [SteamUsersInfo],
+    preferred_user_id: Option<&str>,
     ui: &mut egui::Ui,
 ) -> Option<&'a SteamUsersInfo> {
     if let Some(mut selected_user) = steam_user {
@@ -26,7 +27,10 @@ pub fn render_user_select<'a>(
             None
         }
     } else {
-        steam_users.first()
+        // Nothing selected yet: use the remembered account if it still exists.
+        preferred_user_id
+            .and_then(|id| steam_users.iter().find(|u| u.user_id == id))
+            .or_else(|| steam_users.first())
     }
 }
 

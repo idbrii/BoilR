@@ -558,6 +558,8 @@ export const ArtworkView = ({
   const hasKey = Boolean(settings?.steamgrid_db?.auth_key?.trim());
   const [accounts, setAccounts] = useState<SteamAccount[] | null>(null);
   const [userId, setUserId] = useState<string | null>(null);
+  // Read once: the saved choice only matters when this screen opens.
+  const savedUserId = useRef(settings?.steam?.image_user_id ?? null);
   const [games, setGames] = useState<ArtworkGame[] | null>(null);
   const [selected, setSelected] = useState<number | null>(null);
   const [missingOnly, setMissingOnly] = useState(false);
@@ -568,10 +570,19 @@ export const ArtworkView = ({
     invoke<SteamAccount[]>("list_steam_accounts")
       .then((a) => {
         setAccounts(a);
-        setUserId((current) => current ?? a[0]?.user_id ?? null);
+        // Start on the account used last time, if it is still there.
+        const remembered = a.find((x) => x.user_id === savedUserId.current)?.user_id;
+        setUserId((current) => current ?? remembered ?? a[0]?.user_id ?? null);
       })
       .catch((err) => setError(errorMessage(err)));
   }, []);
+
+  const chooseAccount = (id: string) => {
+    setUserId(id);
+    invoke<Settings>("update_settings", { update: { steam: { image_user_id: id } } })
+      .then(onSettingsChanged)
+      .catch((err) => setError(errorMessage(err)));
+  };
 
   const load = useCallback(async () => {
     if (!userId) return;
@@ -635,7 +646,7 @@ export const ArtworkView = ({
                   Steam account
                   <select
                     value={userId ?? ""}
-                    onChange={(e) => setUserId(e.target.value)}
+                    onChange={(e) => chooseAccount(e.target.value)}
                     className="field w-auto py-1"
                   >
                     {accounts.map((a) => (
