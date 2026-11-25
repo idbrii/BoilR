@@ -4,6 +4,10 @@ export type SteamSettings = {
   create_collections?: boolean;
   optimize_for_big_picture?: boolean;
   location?: string | null;
+  /** Account an import writes to; null or missing means all accounts. */
+  sync_user_id?: string | null;
+  /** Account last picked on the Artwork screen. */
+  image_user_id?: string | null;
 };
 
 export type SteamGridDbSettings = {

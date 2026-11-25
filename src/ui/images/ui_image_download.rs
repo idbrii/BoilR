@@ -113,7 +113,7 @@ impl MyEguiApp {
         None
     }
 
-    fn ensure_steam_users_loaded(&mut self) {
+    pub(crate) fn ensure_steam_users_loaded(&mut self) {
         if self.image_selected_state.settings_error.is_none()
             && self.image_selected_state.steam_users.is_none()
         {
@@ -322,7 +322,7 @@ impl MyEguiApp {
         let state = &mut self.image_selected_state;
         let shortcuts = load_image_grids(&user);
         state.user_shortcuts = Some(shortcuts);
-        state.steam_user = Some(user);
+        self.image_selected_state.steam_user = Some(user);
     }
 
     fn handle_image_type_selected(&mut self, image_type: ImageType) {

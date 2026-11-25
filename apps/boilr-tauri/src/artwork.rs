@@ -114,6 +114,17 @@ pub struct SteamAccount {
     pub shortcut_count: usize,
 }
 
+/// Every Steam account id on this computer, for choosing which account an import writes to.
+#[tauri::command(async)]
+pub fn list_steam_user_ids() -> Result<Vec<String>, String> {
+    let mut ids: Vec<String> = users(&settings()?)?
+        .into_iter()
+        .map(|u| u.user_id)
+        .collect();
+    ids.sort();
+    Ok(ids)
+}
+
 /// Steam accounts on this computer that have non-Steam shortcuts.
 #[tauri::command(async)]
 pub fn list_steam_accounts() -> Result<Vec<SteamAccount>, String> {

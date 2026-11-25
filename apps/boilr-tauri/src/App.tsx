@@ -59,6 +59,7 @@ const App = () => {
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [rescanning, setRescanning] = useState(false);
+  const [accountIds, setAccountIds] = useState<string[]>([]);
 
   const [view, setView] = useState<View>("games");
   const [filter, setFilter] = useState("all");
@@ -93,11 +94,13 @@ const App = () => {
   }, []);
 
   const fetchAll = useCallback(async () => {
-    const [s, p, pl] = await Promise.all([
+    const [s, p, pl, ids] = await Promise.all([
       invoke<Settings>("load_settings"),
       invoke<PlatformSummary[]>("discover_games"),
       invoke<SyncPlan>("plan_sync"),
+      invoke<string[]>("list_steam_user_ids").catch(() => [] as string[]),
     ]);
+    setAccountIds(ids);
     setSettings(s);
     setPlatforms(p);
     setPlan(pl);
@@ -146,7 +149,8 @@ const App = () => {
       setSettings((prev) => applySettingsPatch(prev, patch));
       try {
         setSettings(await invoke<Settings>("update_settings", { update: patch }));
-        if (patch.blacklisted_games) setPlan(await invoke<SyncPlan>("plan_sync"));
+        // The account an import writes to changes which old shortcuts it would remove.
+        if (patch.blacklisted_games || patch.steam?.sync_user_id !== undefined) setPlan(await invoke<SyncPlan>("plan_sync"));
       } catch (err) {
         setSettingsError(errorMessage(err));
         await fetchAll().catch(() => undefined);
@@ -272,7 +276,7 @@ const App = () => {
     onImport: () => document.getElementById("import-button")?.focus(),
   });
 
-  const plannedAppIds = useMemo(() => new Set(plan?.additions.map((a) => a.shortcut.app_id) ?? []), [plan]);
+  const plannedAppIds =useMemo(() => new Set(plan?.additions.map((a) => a.shortcut.app_id) ?? []), [plan]);
   const selectedIn = useCallback((p: PlatformSummary) => p.games.filter((g) => isSelected(g.app_id)).length, [isSelected]);
 
   if (loading) {
@@ -377,6 +381,9 @@ const App = () => {
         restartsSteam={Boolean(settings?.steam?.start_steam)}
         hasGames={platforms.some((p) => p.enabled && p.games.length > 0)}
         padConnected={navStatus.pads.length > 0}
+        accountIds={accountIds}
+        syncUserId={settings?.steam?.sync_user_id ?? ""}
+        onSyncUserChange={(id) => void updateSettings({ steam: { sync_user_id: id } })}
         onImport={runImport}
       />
     </div>

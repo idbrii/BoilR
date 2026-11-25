@@ -39,6 +39,9 @@ export const PipeBar = ({
   restartsSteam,
   hasGames,
   padConnected,
+  accountIds,
+  syncUserId,
+  onSyncUserChange,
   onImport,
 }: {
   toAdd: number;
@@ -50,6 +53,10 @@ export const PipeBar = ({
   restartsSteam: boolean;
   hasGames: boolean;
   padConnected: boolean;
+  accountIds: string[];
+  /** Empty string means all accounts. */
+  syncUserId: string;
+  onSyncUserChange: (id: string) => void;
   onImport: () => void;
 }) => {
   const [showRemovals, setShowRemovals] = useState(false);
@@ -148,6 +155,24 @@ export const PipeBar = ({
               </div>
             ))}
           </dl>
+        ) : null}
+        {accountIds.length > 1 ? (
+          <label className="flex shrink-0 items-center gap-2 text-sm text-peach">
+            Steam account
+            <select
+              value={accountIds.includes(syncUserId) ? syncUserId : ""}
+              onChange={(e) => onSyncUserChange(e.target.value)}
+              disabled={syncing}
+              className="field w-auto py-1"
+            >
+              <option value="">&lt;All Accounts&gt;</option>
+              {accountIds.map((id) => (
+                <option key={id} value={id}>
+                  {id}
+                </option>
+              ))}
+            </select>
+          </label>
         ) : null}
         <button
           id="import-button"

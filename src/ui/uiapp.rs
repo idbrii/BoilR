@@ -87,6 +87,12 @@ impl MyEguiApp {
         })
     }
 
+    pub(crate) fn save_settings_to_disk(&self) {
+        if let Err(err) = save_settings(&self.settings, &platform_sections(&self.platforms)) {
+            eprintln!("Failed to save settings {err:?}");
+        }
+    }
+
     fn render_import_button(&mut self, ui: &mut egui::Ui) {
         let (status_string, syncing, is_error) = match &*self.status_reciever.borrow() {
             SyncProgress::NotStarted => ("".to_string(), false, false),

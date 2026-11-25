@@ -172,6 +172,13 @@ fn update_settings(update: SettingsUpdate) -> Result<Settings, String> {
         if let Some(location) = steam.location {
             settings.steam.location = location;
         }
+        // An empty string clears the choice: all accounts / no remembered account.
+        if let Some(id) = steam.sync_user_id {
+            settings.steam.sync_user_id = Some(id).filter(|id| !id.is_empty());
+        }
+        if let Some(id) = steam.image_user_id {
+            settings.steam.image_user_id = Some(id).filter(|id| !id.is_empty());
+        }
     }
 
     if let Some(grid) = update.steamgrid_db {
@@ -279,6 +286,7 @@ fn main() {
             library::list_boilr_shortcuts,
             library::release_shortcut,
             artwork::list_steam_accounts,
+            artwork::list_steam_user_ids,
             artwork::list_artwork,
             artwork::artwork_options,
             artwork::set_artwork,
@@ -544,7 +552,7 @@ fn collect_removals(settings: &Settings, addition_ids: &HashSet<u32>) -> Vec<Rem
     let mut seen = HashSet::new();
 
     let users = match get_shortcuts_paths(&settings.steam) {
-        Ok(users) => users,
+        Ok(users) => sync::select_sync_users(users, settings.steam.sync_user_id.as_deref()),
         Err(err) => {
             eprintln!("Failed to inspect Steam shortcuts: {err:?}");
             Vec::new()
@@ -892,6 +900,8 @@ struct SteamSettingsUpdate {
     create_collections: Option<bool>,
     optimize_for_big_picture: Option<bool>,
     location: Option<Option<String>>,
+    sync_user_id: Option<String>,
+    image_user_id: Option<String>,
 }
 
 #[derive(Debug, Deserialize)]
@@ -971,6 +981,7 @@ mod tests {
                 library::list_boilr_shortcuts,
                 library::release_shortcut,
                 artwork::list_steam_accounts,
+                artwork::list_steam_user_ids,
                 artwork::list_artwork,
                 artwork::artwork_options,
                 artwork::set_artwork,

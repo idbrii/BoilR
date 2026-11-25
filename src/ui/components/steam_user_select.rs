@@ -29,3 +29,36 @@ pub fn render_user_select<'a>(
         steam_users.first()
     }
 }
+
+/// Dropdown for the account an import writes to. `None` means all accounts.
+/// Returns `Some(new_value)` when the user changed it.
+pub fn render_sync_user_select(
+    steam_users: &[SteamUsersInfo],
+    current: Option<&str>,
+    ui: &mut egui::Ui,
+) -> Option<Option<String>> {
+    if steam_users.len() <= 1 {
+        return None;
+    }
+    // A remembered account that no longer exists means all accounts, as in sync.
+    let current = current.filter(|id| steam_users.iter().any(|u| u.user_id == *id));
+    let mut selected = current.map(str::to_string);
+    egui::ComboBox::new("SyncUserSelect", "")
+        .selected_text(format!(
+            "Import to: {}",
+            selected.as_deref().unwrap_or(ALL_ACCOUNTS)
+        ))
+        .show_ui(ui, |ui| {
+            ui.selectable_value(&mut selected, None, ALL_ACCOUNTS);
+            for user in steam_users {
+                ui.selectable_value(&mut selected, Some(user.user_id.clone()), &user.user_id);
+            }
+        });
+    if selected.as_deref() != current {
+        Some(selected)
+    } else {
+        None
+    }
+}
+
+const ALL_ACCOUNTS: &str = "<All Accounts>";

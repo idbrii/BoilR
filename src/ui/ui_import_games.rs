@@ -12,6 +12,7 @@ use crate::renames::apply_rename;
 #[cfg(target_family = "unix")]
 use crate::steam::setup_proton_games;
 use crate::sync;
+use crate::ui::components::render_sync_user_select;
 
 use crate::sync::{download_images, SyncProgress};
 
@@ -43,6 +44,15 @@ impl<T> FetchStatus<T> {
 impl MyEguiApp {
     pub(crate) fn render_import_games(&mut self, ui: &mut egui::Ui) {
         ui.heading("Import Games");
+
+        self.ensure_steam_users_loaded();
+        if let Some(users) = self.image_selected_state.steam_users.as_ref() {
+            let current = self.settings.steam.sync_user_id.as_deref();
+            if let Some(chosen) = render_sync_user_select(users, current, ui) {
+                self.settings.steam.sync_user_id = chosen;
+                self.save_settings_to_disk();
+            }
+        }
 
         let scroll_style = ui.style_mut();
         scroll_style.visuals.extreme_bg_color = BACKGROUND_COLOR;

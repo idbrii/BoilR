@@ -182,7 +182,13 @@ mockIPC(
         settings = {
           ...settings,
           ...a.update,
-          steam: { ...settings.steam, ...a.update?.steam },
+          steam: {
+            ...settings.steam,
+            ...a.update?.steam,
+            // The real backend stores an empty id as "not set".
+            ...(a.update?.steam?.sync_user_id === "" ? { sync_user_id: null } : {}),
+            ...(a.update?.steam?.image_user_id === "" ? { image_user_id: null } : {}),
+          },
           steamgrid_db: { ...settings.steamgrid_db, ...a.update?.steamgrid_db },
         };
         return settings;
@@ -221,7 +227,12 @@ mockIPC(
         return { imported_platforms: 3, shortcuts_considered: n, steam_users_updated: 1, images_requested: false, platform_errors: [] };
       }
       case "list_steam_accounts":
-        return [{ user_id: "12345678", shortcut_count: artworkGames.length }];
+        return [
+          { user_id: "12345678", shortcut_count: artworkGames.length },
+          { user_id: "87654321", shortcut_count: artworkGames.length },
+        ];
+      case "list_steam_user_ids":
+        return ["12345678", "87654321"];
       case "list_artwork":
         if (__SGDB_PROXY__) await loadRealArt();
         return artworkGames;

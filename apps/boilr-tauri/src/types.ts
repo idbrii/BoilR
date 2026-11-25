@@ -85,6 +85,9 @@ export type SettingsUpdatePayload = {
     create_collections?: boolean;
     optimize_for_big_picture?: boolean;
     location?: string | null;
+    /** Empty string clears the choice (all accounts). */
+    sync_user_id?: string;
+    image_user_id?: string;
   };
   steamgrid_db?: {
     enabled?: boolean;

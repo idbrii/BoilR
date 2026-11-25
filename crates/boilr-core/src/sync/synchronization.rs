@@ -59,13 +59,26 @@ pub fn disconnect_shortcut(settings: &Settings, app_id: u32) -> Result<(), Strin
     Ok(())
 }
 
+/// Keeps only the chosen account. `None`, or an id that no longer exists, keeps all accounts.
+pub fn select_sync_users(users: Vec<SteamUsersInfo>, chosen: Option<&str>) -> Vec<SteamUsersInfo> {
+    match chosen {
+        Some(id) if users.iter().any(|u| u.user_id == id) => {
+            users.into_iter().filter(|u| u.user_id == id).collect()
+        }
+        _ => users,
+    }
+}
+
 pub fn sync_shortcuts(
     settings: &Settings,
     platform_shortcuts: &[(String, Vec<ShortcutOwned>)],
     sender: &mut Option<Sender<SyncProgress>>,
     renames: &HashMap<u32, String>,
 ) -> eyre::Result<Vec<SteamUsersInfo>> {
-    let userinfo_shortcuts = get_shortcuts_paths(&settings.steam)?;
+    let userinfo_shortcuts = select_sync_users(
+        get_shortcuts_paths(&settings.steam)?,
+        settings.steam.sync_user_id.as_deref(),
+    );
     let flatpak_steam = is_flatpak_steam(&settings.steam);
     if flatpak_steam {
         println!(
@@ -476,5 +489,35 @@ mod tests {
 
         std::fs::remove_dir_all(temp_dir)?;
         Ok(())
+    }
+
+    fn account(id: &str) -> SteamUsersInfo {
+        SteamUsersInfo {
+            steam_user_data_folder: format!("/userdata/{id}"),
+            shortcut_path: None,
+            user_id: id.to_string(),
+        }
+    }
+
+    fn ids(users: &[SteamUsersInfo]) -> Vec<&str> {
+        users.iter().map(|u| u.user_id.as_str()).collect()
+    }
+
+    #[test]
+    fn sync_users_default_to_all_accounts() {
+        let users = select_sync_users(vec![account("1"), account("2")], None);
+        assert_eq!(ids(&users), vec!["1", "2"]);
+    }
+
+    #[test]
+    fn sync_users_keep_only_the_chosen_account() {
+        let users = select_sync_users(vec![account("1"), account("2")], Some("2"));
+        assert_eq!(ids(&users), vec!["2"]);
+    }
+
+    #[test]
+    fn sync_users_fall_back_to_all_when_chosen_account_is_gone() {
+        let users = select_sync_users(vec![account("1"), account("2")], Some("3"));
+        assert_eq!(ids(&users), vec!["1", "2"]);
     }
 }
